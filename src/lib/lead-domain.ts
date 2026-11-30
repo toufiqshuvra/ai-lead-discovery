@@ -15,7 +15,16 @@ export type LeadRecord = {
   ai_relevance_score: number | null;
   ai_classification: string | null;
   ai_explanation: string | null;
+  ai_summary: string;
+  record_type: "lead" | "article";
   outreach_draft: string | null;
+  research_metadata: {
+    provider?: string;
+    researchers?: string[];
+    institution?: string;
+    funding?: string[];
+    publication?: Record<string, string | number | boolean>;
+  } | null;
   discovered_at: string;
 };
 

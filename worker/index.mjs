@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { call, shutdown } from "api-anything";
-import { createClassifier } from "./ai.mjs";
+import { createOpenAIClient } from "./ai.mjs";
+import { createApiCatalog } from "./catalog.mjs";
 import { processResearchJob } from "./processor.mjs";
 import { createRepository } from "./repository.mjs";
 
@@ -13,7 +14,8 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const repository = createRepository(supabase);
-const classify = createClassifier();
+const ai = createOpenAIClient();
+const catalog = createApiCatalog();
 const pollMs = Math.max(5000, Number(process.env.WORKER_POLL_INTERVAL_MS || 15000));
 const batchSize = Math.max(1, Math.min(50, Number(process.env.WORKER_BATCH_SIZE || 5)));
 let stopping = false;
@@ -23,7 +25,15 @@ async function pollOnce() {
   const jobs = await repository.claimJobs(batchSize);
   for (const job of jobs) {
     if (stopping) break;
-    const result = await processResearchJob({ job, repository, apiCall: call, classify });
+    const result = await processResearchJob({
+      job,
+      repository,
+      apiCall: call,
+      classify: ai.classify,
+      classifyRecords: ai.classifyRecords,
+      planResearch: ai.planResearch,
+      catalog,
+    });
     console.info(JSON.stringify({ event: "research_job_finished", jobId: job.id, workspaceId: job.workspace_id, ...result }));
   }
   return jobs.length;

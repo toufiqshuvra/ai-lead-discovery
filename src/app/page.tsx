@@ -3,6 +3,7 @@ import { Download, Filter, Plus, Search, Target, TrendingUp, Users } from "lucid
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { LeadList } from "@/components/lead-list";
+import { ResearchSearch } from "@/components/research-search";
 import { isLeadStatus, type LeadRecord } from "@/lib/lead-domain";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,7 +42,7 @@ export default async function DashboardPage({
   }
 
   let query = supabase.from("opportunities")
-    .select("id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,outreach_draft,discovered_at")
+    .select("id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,ai_summary,record_type,outreach_draft,research_metadata,discovered_at")
     .eq("workspace_id", workspace.id)
     .order("discovered_at", { ascending: false })
     .limit(100);
@@ -52,7 +53,7 @@ export default async function DashboardPage({
   let leadResult;
   if (search) {
     const base = () => supabase.from("opportunities")
-      .select("id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,outreach_draft,discovered_at")
+      .select("id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,ai_summary,record_type,outreach_draft,research_metadata,discovered_at")
       .eq("workspace_id", workspace.id)
       .order("discovered_at", { ascending: false })
       .limit(100);
@@ -78,7 +79,7 @@ export default async function DashboardPage({
   ]);
   const leadIds = leads.map((lead) => lead.id);
   const { data: notesData } = leadIds.length
-    ? await supabase.from("lead_notes").select("id,opportunity_id,body,created_at").in("opportunity_id", leadIds).order("created_at", { ascending: false })
+    ? await supabase.from("lead_notes").select("id,opportunity_id,author_id,body,created_at,updated_at").in("opportunity_id", leadIds).order("created_at", { ascending: false })
     : { data: [] };
   const notes = notesData ?? [];
   const total = leads.length;
@@ -86,7 +87,7 @@ export default async function DashboardPage({
   const hasDraft = leads.filter((lead) => Boolean(lead.outreach_draft)).length;
   const exportUrl = `/api/export?workspace=${workspace.id}${search ? `&q=${encodeURIComponent(search)}` : ""}${statusParam ? `&status=${encodeURIComponent(statusParam)}` : ""}${categoryParam ? `&category=${encodeURIComponent(categoryParam)}` : ""}`;
 
-  return <AppShell userEmail={user.email ?? "Signed in"} workspaces={workspaces} activeWorkspace={workspace}>
+  return <AppShell userEmail={user.email ?? "Signed in"} workspaces={workspaces} activeWorkspace={workspace} activeRole={role}>
     <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div><p className="text-xs font-bold uppercase tracking-[.17em] text-[#087f78]">Opportunity pipeline</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Lead discovery</h1><p className="mt-2 text-sm text-[var(--muted)]">Research signals, qualify prospects, and keep every follow-up human.</p></div>
       <div className="flex flex-wrap gap-2">
@@ -94,6 +95,7 @@ export default async function DashboardPage({
         <Link href={`/sources?workspace=${workspace.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#087f78] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#05635e]"><Plus size={16} /> Configure source</Link>
       </div>
     </div>
+    {(role === "admin" || role === "analyst") && <ResearchSearch workspaceId={workspace.id} />}
     <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {[
         { label: "Visible opportunities", value: fmt.format(total), icon: Users, tone: "text-[#087f78] bg-[#e7f5f1]" },
@@ -115,7 +117,13 @@ export default async function DashboardPage({
     </div>
 
     {leadResult.error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Could not load opportunities. Check the database migration and your workspace membership.</p>}
-    <LeadList leads={leads} notes={notes} canEdit={role === "admin" || role === "analyst"} />
+    <LeadList
+      leads={leads}
+      notes={notes}
+      canEdit={role === "admin" || role === "analyst"}
+      canManageAllNotes={role === "admin"}
+      userId={user.id}
+    />
 
     <section className="mt-8 rounded-2xl border border-[var(--line)] bg-white p-5">
       <div className="flex items-center justify-between"><div><h2 className="text-sm font-semibold">Recent workspace activity</h2><p className="mt-1 text-xs text-[var(--muted)]">Status changes, notes, and reviewed outreach edits</p></div><Link href={`/activity?workspace=${workspace.id}`} className="text-xs font-semibold text-[#087f78]">See all</Link></div>

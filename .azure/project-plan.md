@@ -17,7 +17,7 @@ AI classifications and outreach drafts.
   documented `api-anything` library interface. Calls are read-only and capped at tier 1 (plain
   HTTP); blocked, rate-limited, or unsupported reads are recorded, not bypassed. Sources configure
   an installed API Anything site/operation and JSON argument template.
-- **AI:** A server-only OpenAI adapter classifies each returned public record against the selected
+- **AI:** A server-only Gemini adapter classifies each returned public record against the selected
   workspace taxonomy, assigns a 0–100 relevance score with an explanation, and drafts outreach.
   AI text is untrusted and never auto-sent.
 - **Operations:** A worker-owned scheduler enqueues due schedules; atomic Postgres RPCs claim

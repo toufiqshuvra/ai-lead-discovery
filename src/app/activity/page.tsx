@@ -25,7 +25,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
     .limit(200);
   const role = memberships?.find((item) => item.workspace_id === workspace.id)?.role;
 
-  return <AppShell userEmail={user.email ?? "Signed in"} workspaces={workspaces} activeWorkspace={workspace} activePath="/activity">
+  return <AppShell userEmail={user.email ?? "Signed in"} workspaces={workspaces} activeWorkspace={workspace} activeRole={role} activePath="/activity">
     <div className="mb-7"><p className="text-xs font-bold uppercase tracking-[.17em] text-[#087f78]">Audit trail</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Workspace activity</h1><p className="mt-2 text-sm text-[var(--muted)]">A chronological record of lead status, notes, and outreach draft edits.</p></div>
     <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
       {(events ?? []).length ? <ul className="divide-y divide-slate-100">{(events ?? []).map((event) => {

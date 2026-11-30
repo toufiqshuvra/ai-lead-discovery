@@ -1,0 +1,169 @@
+{
+  "planHash": "7e166808ea1df7de57ab3f85d4422123f018b36f7ecafe5c99499ced8ab7cbfb",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-30T22:37:35.1488762Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typescript-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E inneed-translara-lead-discovery@1.0.0 typecheck\n\u003E tsc --noEmit\n\n",
+        "durationMs": 1552
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E inneed-translara-lead-discovery@1.0.0 test\n\u003E vitest run\n\n\n RUN  v4.1.12 /home/md-toufiqul-karim/work/update-web/new-update\n\n\n Test Files  9 passed (9)\n      Tests  54 passed (54)\n   Start at  04:37:26\n   Duration  1.01s (transform 650ms, setup 0ms, import 2.14s, tests 439ms, environment 1ms)\n\n",
+        "durationMs": 1466,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 54,
+          "testsPassed": 54,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "eslint-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E inneed-translara-lead-discovery@1.0.0 lint\n\u003E eslint src worker next.config.ts vitest.config.ts\n\n",
+        "durationMs": 2628
+      },
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E inneed-translara-lead-discovery@1.0.0 build\n\u003E next build\n\n\u25B2 Next.js 16.4.6 (Turbopack)\n- Environments: .env.local\n\u2713 Running next.config.ts took 32ms\n- Experiments (use with caution):\n  \u00B7 serverActions\n\n  Creating an optimized production build ...\n\u2713 Compiled successfully in 1000ms\n  Running TypeScript ...\n  Finished TypeScript in 1635ms ...\n  Collecting page data using 11 workers ...\n  Generating static pages using 11 workers (0/9) ...\n  Generating static pages using 11 workers (2/9) \n  Generating static pages using 11 workers (4/9) \n  Generating static pages using 11 workers (6/9) \n\u2713 Generating static pages using 11 workers (9/9) in 111ms\n  Finalizing page optimization ...\n\nRoute (app)\n\u250C \u0192 /\n\u251C \u25CB /_not-found\n\u251C \u0192 /activity\n\u251C \u0192 /api/export\n\u251C \u0192 /api/health\n\u251C \u0192 /api/jobs\n\u251C \u0192 /api/jobs/[id]\n\u251C \u0192 /api/jobs/[id]/retry\n\u251C \u0192 /api/leads/[id]/notes\n\u251C \u0192 /api/leads/[id]/outreach\n\u251C \u0192 /api/leads/[id]/status\n\u251C \u0192 /api/schedules\n\u251C \u0192 /api/schedules/[id]\n\u251C \u0192 /api/sources\n\u251C \u0192 /api/sources/[id]\n\u251C \u0192 /api/workspaces\n\u251C \u0192 /api/workspaces/[id]\n\u251C \u0192 /api/workspaces/[id]/archive\n\u251C \u0192 /api/workspaces/[id]/categories\n\u251C \u0192 /api/workspaces/[id]/categories/[categoryId]\n\u251C \u0192 /api/workspaces/[id]/members\n\u251C \u25CB /help\n\u251C \u25CB /icon.svg\n\u251C \u0192 /login\n\u251C \u0192 /sources\n\u251C \u0192 /workspaces/[id]/settings\n\u2514 \u0192 /workspaces/new\n\n\n\u0192 Proxy (Middleware)\n\n\u25CB  (Static)   prerendered as static content\n\u0192  (Dynamic)  server-rendered on demand\n\n",
+        "durationMs": 4548
+      },
+      {
+        "name": "health-endpoint",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n{\u0022status\u0022:\u0022ok\u0022,\u0022component\u0022:\u0022web\u0022}\n--- server output ---\n\n\u003E inneed-translara-lead-discovery@1.0.0 start\n\u003E next start\n\n",
+        "durationMs": 294
+      },
+      {
+        "name": "login-page",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/src_app_globals_162hn9oqc8uss.css\u0022 data-precedence=\u0022next_static/chunks/src_app_globals_162hn9oqc8uss.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0fb9-gqu7_t97._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-dom_0grqycjrj6mju._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_1amofcmz--cdp._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-_11q0wbt2n0d9y._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1urspxgmkk327._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_0s2d8-kwvrke5._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Ctitle\u003ESignal Desk | InNeed Cloud \u002B Translara\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Human-reviewed business lead discovery and research workspace.\u0022/\u003E\u003Clink rel=\u0022icon\u0022 href=\u0022/icon.svg?icon.15s0ap9og7uw8.svg\u0022 sizes=\u0022any\u0022 type=\u0022image/svg\u002Bxml\u0022/\u003E\u003Cscript\u003E(()=\u003E{try{const theme=localStorage.getItem(\u0022signal-desk-theme\u0022)||\u0022system\u0022;const dark=theme===\u0022dark\u0022||(theme===\u0022system\u0022\u0026\u0026matchMedia(\u0022(prefers-color-scheme: dark)\u0022).matches);document.documentElement.dataset.theme=dark?\u0022dark\u0022:\u0022light\u0022;document.documentElement.style.colorScheme=dark?\u0022dark\u0022:\u0022light\u0022}catch{}})()\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cmain class=\u0022flex min-h-screen items-center justify-center px-5 py-12\u0022\u003E\u003Csection class=\u0022grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-sm md:grid-cols-[1.05fr_.95fr]\u0022\u003E\u003Cdiv class=\u0022hidden min-h-[580px] flex-col justify-between bg-[#103d43] p-12 text-white md:flex\u0022\u003E\u003Cdiv class=\u0022flex items-center gap-3 text-sm font-semibold tracking-wide\u0022\u003E\u003Cspan class=\u0022grid size-10 place-items-center rounded-xl bg-[#b8eee1] text-[#115b56]\u0022\u003ES\u003C/span\u003ESIGNAL DESK\u003C/div\u003E\u003Cdiv\u003E\u003Cp class=\u0022mb-4 text-xs font-bold uppercase tracking-[.2em] text-[#a6d9cd]\u0022\u003EResearch with a human in the loop\u003C/p\u003E\u003Ch1 class=\u0022max-w-md text-4xl font-semibold leading-tight\u0022\u003EFind the right opportunity. Make the next move count.\u003C/h1\u003E\u003Cp class=\u0022mt-5 max-w-sm text-sm leading-6 text-[#c5d9d9]\u0022\u003EA focused lead workspace for InNeed Cloud and Translara.\u003C/p\u003E\u003C/div\u003E\u003Cp class=\u0022text-xs text-[#b3c9c8]\u0022\u003EPrivate workspace access is granted by an administrator.\u003C/p\u003E\u003C/div\u003E\u003Cdiv class=\u0022flex flex-col justify-center p-8 sm:p-12\u0022\u003E\u003Cdiv class=\u0022mb-10 md:hidden\u0022\u003E\u003Cspan class=\u0022font-bold tracking-widest text-[#087f78]\u0022\u003ESIGNAL DESK\u003C/span\u003E\u003C/div\u003E\u003Cp class=\u0022text-xs font-bold uppercase tracking-[.18em] text-[#087f78]\u0022\u003EWelcome back\u003C/p\u003E\u003Ch2 class=\u0022mt-2 text-3xl font-semibold\u0022\u003ESign in to your workspace\u003C/h2\u003E\u003Cp class=\u0022mt-3 text-sm leading-6 text-[var(--muted)]\u0022\u003EUse the account an administrator has added to a workspace.\u003C/p\u003E\u003Cform class=\u0022mt-7 space-y-5\u0022 action=\u0022\u0022 encType=\u0022multipart/form-data\u0022 method=\u0022POST\u0022\u003E\u003Cinput type=\u0022hidden\u0022 name=\u0022$ACTION_ID_4038ea554c313ef94953b397943d82e5a208292ff3\u0022/\u003E\u003Cl\n\u2026[truncated]",
+        "durationMs": 51
+      }
+    ],
+    "executions": [
+      {
+        "source": "typescript-typecheck",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "test"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "eslint-lint",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "health-endpoint",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "run",
+          "start"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "login-page",
+        "resolvedExecutable": "/usr/bin/npm",
+        "args": [
+          "run",
+          "start"
+        ],
+        "cwd": "/home/md-toufiqul-karim/work/update-web/new-update",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      }
+    ]
+  }
+}
