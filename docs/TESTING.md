@@ -12,7 +12,7 @@ npm run lint
 npm run build
 ```
 
-Vitest covers CSV escaping/formula neutralization, deduplication, source argument validation, worker normalization, mocked success, duplicate records, disabled sources, AI failure, and explicit `blocked`/`rate`/`pending`/failure handling. The worker mock asserts the `maxTier: 1` call and does not make network calls.
+Vitest covers CSV escaping/formula neutralization, workspace and role input validation, source argument/provider validation, installed API Anything schema discovery and argument validation, normalized researcher/institution/funding/publication metadata, mocked NIH RePORTER/Europe PMC/ClinicalTrials.gov/Crossref/Grants.gov responses, OpenAI pacing/retry/query planning/classification, IPv4-first worker DNS behavior, worker normalization, duplicate records, partial progress, disabled/archived workspaces, AI failure, and explicit `blocked`/`rate`/`pending` handling. Provider and OpenAI unit tests use mocked HTTP responses; live provider checks require configured credentials and are separate.
 
 ## Database checks
 
@@ -24,7 +24,7 @@ npx supabase db reset
 npx supabase test db
 ```
 
-`supabase/tests/security.test.sql` checks that key tables have RLS, both tenants/taxonomies exist, the browser cannot claim jobs or edit AI/raw fields, and only the service role can execute worker claim RPCs.
+`supabase/tests/security.test.sql` checks that key tables have RLS, both tenants/taxonomies exist, the browser cannot claim jobs or edit AI/raw fields, and only the service role can execute worker claim and research-upsert RPCs. `supabase/tests/workspace_management.test.sql` verifies workspace lifecycle RPC grants, direct membership-write restrictions, archival controls, and preservation of the seeded workspaces.
 
 ## Manual tenant isolation check
 
@@ -35,6 +35,9 @@ Use two test Auth users and give each membership in only one workspace. In separ
 3. A viewer can read but cannot add notes, change status, edit drafts, configure sources, or queue jobs.
 4. An analyst can change status/add notes/configure a source; the activity timeline records changes. Analysts cannot modify the AI score or `raw_record`.
 5. A newly created Auth account with no `workspace_members` row sees the access-required state and no business records.
+6. A signed-in user creates a workspace and is its initial admin; an analyst/viewer cannot edit or archive it or change membership roles.
+7. An admin adds a registered user, changes roles, and removes members. The last admin cannot be demoted or removed.
+8. Archiving a workspace hides its rows from authenticated clients, disables collection, blocks pending jobs, and retains underlying records.
 
 Run these checks against a non-production project. RLS policies are defense in depth; do not test with the service-role key as the browser client.
 
@@ -46,3 +49,4 @@ The worker tests mock the library call. In a staging worker environment, configu
 - A `blocked`, `rate`, or `pending` response appears as the matching job status and is not bypassed/retried.
 - Re-running identical records does not create duplicate leads.
 - The worker logs contain job identifiers and counts, not service keys or full raw content.
+- A failed job with an enabled source can be retried by an analyst while its attempt budget remains; stale running claims are recovered by the next worker poll.

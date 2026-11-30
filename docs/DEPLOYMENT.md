@@ -1,6 +1,6 @@
 # Deployment guide
 
-This repository is deployment-ready but does not provision infrastructure. You need a Supabase project, Vercel account, worker host, API Anything installation/configuration, and OpenAI key. Deploy the web and worker as separate services.
+This repository is deployment-ready but does not provision infrastructure. You need a Supabase project, Vercel account, worker host, API Anything installation/configuration, and an OpenAI API key. The NIH RePORTER, Europe PMC, ClinicalTrials.gov, Crossref, and Grants.gov integrations use their official public APIs. Deploy the web and worker as separate services.
 
 ## 1. Supabase database and authentication
 
@@ -13,9 +13,9 @@ This repository is deployment-ready but does not provision infrastructure. You n
    npx supabase db push
    ```
 
-   The initial migration creates the two workspaces and all eleven requested workspace-scoped taxonomy categories. It creates **no Auth users and no membership rows**.
+   The initial migration creates the two workspaces and all eleven requested workspace-scoped taxonomy categories. It creates **no Auth users or membership rows**. Later workspace-management migrations preserve these tenants and add secure create/admin, member, taxonomy, criteria, and archival operations.
 3. In Supabase Auth settings, configure allowed sign-in methods and disable public signups if not needed. Create/invite trusted users via the Supabase dashboard or a controlled admin flow.
-4. Create the initial workspace administrators only after the Auth users exist. In the SQL editor, substitute the actual Auth UUIDs:
+4. Create the initial administrators for the seeded workspaces only after the Auth users exist. In the SQL editor, substitute the actual Auth UUIDs:
 
    ```sql
    -- Grant admin to one user for InNeed Cloud:
@@ -32,6 +32,8 @@ This repository is deployment-ready but does not provision infrastructure. You n
    ```
 
    Memberships are deliberately tenant-specific; do not grant both by default. Keep membership changes in an administrator-controlled process.
+
+5. After signing in, any provisioned user can create a separate workspace from the workspace selector. The database transaction assigns that creator the first `admin` role. Workspace admins can add only existing Auth accounts by email and assign `Admin`, `Analyst`, or `Viewer`; public signup remains disabled unless explicitly enabled by the operator.
 
 ## 2. Deploy the web app to Vercel
 
@@ -51,8 +53,11 @@ Use a private worker host/container/platform that supports a continuously runnin
 1. Configure the worker host environment from `.env.worker.example`:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY` — service-role secret, worker only
-   - `OPENAI_API_KEY` — server-only AI provider key
-   - `OPENAI_MODEL` (optional; default `gpt-4o-mini`)
+   - `OPENAI_API_KEY` — server-only OpenAI API key
+   - `OPENAI_MODEL` (optional; defaults to `gpt-4o-mini`)
+   - `AI_REQUEST_INTERVAL_MS` (minimum 6000; default 6000)
+   - `AI_MAX_RETRIES` (0–10; default 3)
+   - `CROSSREF_MAILTO` (optional contact for Crossref's polite pool)
    - `WORKER_POLL_INTERVAL_MS` (default 15000; minimum 5000)
    - `WORKER_BATCH_SIZE` (default 5; maximum 50)
    - `API_ANYTHING_HOME` on a persistent private volume
@@ -60,17 +65,19 @@ Use a private worker host/container/platform that supports a continuously runnin
 2. Install dependencies from the repository and configure API Anything on the worker host according to the [official API Anything repository](https://github.com/goodnight000/api-anything). Confirm each operation is installed, is read-only, and complies with the source site's terms and limits. Do not enable browser/write modes or place credentials in source arguments.
 3. Start the long-running worker with `npm ci --omit=dev && npm run worker`. For a controlled one-off smoke run, start it with `npm run worker:once`.
 4. Keep worker stdout/stderr in the platform's protected logs and alert on failed, blocked, rate-limited, or long-running jobs. Do not log keys or full content.
-5. Rotate/revoke the service-role key if it is exposed. Never use it in the browser or Vercel.
+5. Rotate/revoke the service-role or OpenAI key if exposed. Never use either in the browser or Vercel.
 
-The worker uses the documented package entry point (`call`, `shutdown`) and `call(site, operation, args, { maxTier: 1 })`. It treats `blocked`, `rate`, and `pending` as explicit terminal job outcomes. It does not call an undocumented API, retry via a browser, or send writes.
+The worker discovers bundled public operations through API Anything's `listSites()`, `loadSite()`, and `describeOperation()` interfaces. It validates model-produced arguments against installed JSON schemas, then calls `call(site, operation, args, { maxTier: 1, callOnly: true })`; login-cookie sites, writes, and higher-tier operations are excluded. Search jobs can combine those reads with the fixed official public research APIs. A failed provider leaves successful results in place and the job retryable; deduplication protects existing leads on retry. The worker prefers IPv4 when a hostname resolves to both families because some worker/container networks have no IPv6 route. It treats `blocked`, `rate`, and `pending` as explicit outcomes. It does not retry through a browser or send writes.
 
 ## 4. Operations and updates
 
 - Apply later migrations through reviewed pull requests and `supabase db push`.
 - Back up the database and test restores before production changes.
 - Add a user membership only after verifying the correct Auth UUID, workspace, and role.
+- Workspace management routes use the user's SSR session and database role checks; do not grant direct browser write access to workspace memberships. Workspace archival is soft and retains records while blocking member access and collection.
 - Source operators must review terms and rate limits before enabling a source or schedule.
 - Review every AI classification and outreach suggestion. No outreach sending is implemented.
+- Source operators must review each provider's terms, fair-use guidance, and rate limits. The worker uses bounded read-only searches and reports provider rate limits without bypassing them.
 - Rotate Supabase and OpenAI credentials through their providers and redeploy only the worker when worker secrets change.
 
 ## Environment file guide
@@ -78,4 +85,4 @@ The worker uses the documented package entry point (`call`, `shutdown`) and `cal
 - `.env.example`: public Supabase web settings for local development.
 - `.env.worker.example`: template containing worker-only secrets. Do not commit populated copies.
 - Vercel: public Supabase URL + anon key only.
-- Worker host: service-role key, OpenAI key, Supabase URL, and API Anything persistent configuration.
+- Worker host: service-role key, OpenAI key, Supabase URL, and API Anything persistent configuration. `CROSSREF_MAILTO` is an optional non-secret contact setting.

@@ -5,7 +5,8 @@ const lead = (overrides: Partial<LeadRecord> = {}): LeadRecord => ({
   id: "lead-1", workspace_id: "ws-1", source_id: "source-1", external_id: "x1",
   title: "Opportunity", company: "Example", description: "A project", url: "https://example.test/1",
   status: "new", category_id: null, ai_relevance_score: 80, ai_classification: "Cloud",
-  ai_explanation: "Relevant", outreach_draft: null, discovered_at: "2026-01-01T00:00:00Z",
+  ai_explanation: "Relevant", ai_summary: "", record_type: "lead",
+  outreach_draft: null, research_metadata: null, discovered_at: "2026-01-01T00:00:00Z",
   ...overrides,
 });
 
