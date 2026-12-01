@@ -400,8 +400,8 @@ Configured-source jobs classify records singly. Natural-language jobs classify r
 
 ### AI request safety and performance
 
-- Default model: `gpt-4o-mini`
-- Minimum worker interval: six seconds between OpenAI request starts
+- Default primary model: `openai/gpt-oss-20b` (Groq)
+- Minimum worker interval: six seconds between request starts per provider
 - Serialized request queue within the worker process
 - Maximum retries: three by default, configurable from zero to ten
 - Temporary transport, timeout, HTTP 429, and HTTP 5xx retries
@@ -409,8 +409,8 @@ Configured-source jobs classify records singly. Natural-language jobs classify r
 - 45-second API timeout
 - JSON-object response mode
 - Low-temperature requests (`0.1`)
-- Fixed OpenAI endpoint: `https://api.openai.com`
-- Third-party OpenAI base URLs are rejected
+- Fixed HTTPS endpoints for Groq, Gemini, and optional OpenAI
+- Unapproved endpoints and cross-provider key reuse are rejected
 
 The key remains server-only in the worker environment.
 
@@ -474,7 +474,7 @@ Deploy the Node worker separately on a persistent host with:
 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `OPENAI_API_KEY`
+- `GROQ_API_KEY`, optional `GEMINI_API_KEY`, optional explicitly enabled `OPENAI_API_KEY`
 - Optional model, retry, polling, batch, Crossref, and API Anything settings
 
 The worker must retain API Anything's installed catalog and is run as a long-lived process or one-off smoke job.
@@ -515,3 +515,8 @@ npx supabase test db
 ```
 
 The repository's [testing guide](TESTING.md) describes manual two-user/two-workspace isolation checks. The [deployment guide](DEPLOYMENT.md) describes Supabase, Vercel, worker, and credential setup.
+
+
+### Multi-provider AI configuration
+
+Use `.env.worker.example` as the configuration reference. Groq is primary, Gemini is the optional fallback, and OpenAI requires `AI_ALLOW_PAID_PROVIDERS=true` plus explicit selection. Provider names, models, and keys are independent. Configure model identifiers supported by your account. Never copy keys into documentation or Vercel. Rate limits trigger provider cooldown (honoring Retry-After; one hour when no reset hint is available), while invalid credentials disable the provider until restart. Unclaimed jobs remain queued while all providers are unavailable. An in-flight failed job retains the existing failure/rate-limited status and must be retried through the existing job workflow; automatic database requeue is not introduced. Existing deduplication remains unchanged. Review each enabled provider’s data handling and quota/billing terms before use; the OpenAI opt-in does not enforce billing settings on Groq or Gemini. Run `npm test -- --run` and `npm run worker:once` on the full repository after configuring private credentials.

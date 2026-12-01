@@ -1,4 +1,5 @@
 import { sanitizeText } from "./processor.mjs";
+import { configuredProviders, createProviderRouter } from "./ai-providers.mjs";
 
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
 const MIN_REQUEST_INTERVAL_MS = 6000;
@@ -25,6 +26,8 @@ function retryable(error) {
 }
 
 export function createRateLimitedRequester({
+  providerName = "OpenAI",
+  stopOnRateLimit = false,
   intervalMs = MIN_REQUEST_INTERVAL_MS,
   maxRetries = 3,
   fetchImpl = fetch,
@@ -49,20 +52,24 @@ export function createRateLimitedRequester({
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
           const error = new Error(
-            sanitizeText(result?.error?.message, 1000) || `OpenAI returned HTTP ${response.status}.`,
+            `${providerName} returned HTTP ${response.status}.`,
           );
           error.status = response.status;
           error.retryAfter = response.headers?.get?.("retry-after");
+          // Provider text is used only for retry timing, never logged or persisted.
+          const delay = String(result?.error?.message ?? "").match(/retry after\s+([\d.]+)\s*s/i);
+          if (!error.retryAfter && delay) error.retryAfter = delay[1];
           throw error;
         }
         return result;
       } catch (error) {
-        if (!retryable(error) || attempt >= maxRetries) throw error;
+        if ((stopOnRateLimit && error.status === 429) || !retryable(error) || attempt >= maxRetries) throw error;
         const suppliedDelay = retryDelayFrom(error, now);
         const delay = Math.max(intervalMs, suppliedDelay ?? intervalMs * 2 ** attempt);
+        if (stopOnRateLimit && delay > 60000) throw error;
         nextRequestAt = Math.max(nextRequestAt, now() + delay);
         console.warn(
-          `[OpenAI] Temporary response ${error.status || error.name}; retry ${attempt + 1}/${maxRetries} after ${Math.ceil(delay / 1000)}s.`,
+          `[${providerName}] Temporary response ${error.status || error.name}; retry ${attempt + 1}/${maxRetries} after ${Math.ceil(delay / 1000)}s.`,
         );
       }
     }
@@ -76,7 +83,7 @@ export function createRateLimitedRequester({
   };
 }
 
-function readConfig() {
+function readConfig({ legacy = true } = {}) {
   const intervalMs = Number(process.env.AI_REQUEST_INTERVAL_MS || MIN_REQUEST_INTERVAL_MS);
   const maxRetries = Number(process.env.AI_MAX_RETRIES || 3);
   if (!Number.isInteger(intervalMs) || intervalMs < MIN_REQUEST_INTERVAL_MS) {
@@ -85,7 +92,7 @@ function readConfig() {
   if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 10) {
     throw new Error("AI_MAX_RETRIES must be an integer from 0 to 10.");
   }
-  if (process.env.OPENAI_BASE_URL) {
+  if (legacy && process.env.OPENAI_BASE_URL) {
     let configuredOrigin;
     try {
       configuredOrigin = new URL(process.env.OPENAI_BASE_URL).origin;
@@ -151,7 +158,7 @@ export function createOpenAIClient({
     sleep,
   });
 
-  async function complete(systemPrompt, input, maxTokens = 3000) {
+  async function complete(systemPrompt, input, maxTokens = 3000, validate = (value) => value) {
     const response = await request(OPENAI_ENDPOINT, {
       method: "POST",
       headers: {
@@ -170,9 +177,20 @@ export function createOpenAIClient({
         ],
       }),
     });
-    return parseContent(response);
+    return validate(parseContent(response));
   }
 
+  console.info(
+    `[OpenAI] Research planner and classifier initialized. Model: ${model}, request interval: ${intervalMs ?? configured.intervalMs}ms.`,
+  );
+  return createResearchMethods(complete);
+}
+
+export function createClassifier(options) {
+  return createOpenAIClient(options).classify;
+}
+
+function createResearchMethods(complete) {
   async function planResearch(query, taxonomy, candidates) {
     const categories = taxonomy.map(({ id, name, description, keywords }) => ({ id, name, description, keywords }));
     const availableSources = candidates.map(({ id, kind, label, description, params }) => ({
@@ -192,8 +210,9 @@ export function createOpenAIClient({
       ].join(" "),
       { query, workspace_categories: categories, available_sources: availableSources },
       2500,
+      (value) => { if (!Array.isArray(value.sources)) throw new Error("Invalid research plan."); return value; },
     );
-    if (!Array.isArray(result.sources)) throw new Error("OpenAI returned an invalid research plan.");
+    if (!Array.isArray(result.sources)) throw new Error("AI provider returned an invalid research plan.");
     return {
       keywords: Array.isArray(result.keywords)
         ? result.keywords.filter((item) => typeof item === "string").slice(0, 12).map((item) => sanitizeText(item, 100))
@@ -236,19 +255,24 @@ export function createOpenAIClient({
         })),
       },
       Math.min(6000, 500 + records.length * 350),
+      (value) => {
+        const indexes = value.classifications?.map?.((item) => item?.input_index);
+        if (!Array.isArray(indexes) || indexes.length !== records.length || new Set(indexes).size !== records.length || indexes.some((index) => !Number.isInteger(index) || index < 0 || index >= records.length)) throw new Error("Invalid classifications.");
+        return value;
+      },
     );
     if (!Array.isArray(result.classifications) || result.classifications.length !== records.length) {
-      throw new Error("OpenAI returned incomplete record classifications.");
+      throw new Error("AI provider returned incomplete record classifications.");
     }
     const indexed = new Map();
     for (const item of result.classifications) {
       if (!Number.isInteger(item.input_index) || item.input_index < 0 ||
           item.input_index >= records.length || indexed.has(item.input_index)) {
-        throw new Error("OpenAI returned invalid record classification indexes.");
+        throw new Error("AI provider returned invalid record classification indexes.");
       }
       indexed.set(item.input_index, item);
     }
-    if (indexed.size !== records.length) throw new Error("OpenAI returned incomplete record classifications.");
+    if (indexed.size !== records.length) throw new Error("AI provider returned incomplete record classifications.");
     const ordered = records.map((_, index) => indexed.get(index));
     return ordered.map((item) => normalizeClassification(item, taxonomy));
   }
@@ -258,12 +282,14 @@ export function createOpenAIClient({
     return result;
   }
 
-  console.info(
-    `[OpenAI] Research planner and classifier initialized. Model: ${model}, request interval: ${intervalMs ?? configured.intervalMs}ms.`,
-  );
   return { planResearch, classify, classifyRecords };
 }
 
-export function createClassifier(options) {
-  return createOpenAIClient(options).classify;
+export function createAIClient({ env = process.env, fetchImpl = fetch, now = Date.now, sleep } = {}) {
+  const providers = configuredProviders(env);
+  const maxRetries = Number(env.AI_MAX_RETRIES ?? 3);
+  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 10) throw new Error("AI_MAX_RETRIES must be an integer from 0 to 10.");
+  const router = createProviderRouter({ providers, createRequester: createRateLimitedRequester, fetchImpl, now, sleep, maxRetries, cooldownMs: Number(env.AI_PROVIDER_COOLDOWN_MS || 60000) });
+  console.info(`[AI] Enabled providers: ${providers.map((provider) => `${provider.name} (${provider.model})`).join(", ")}`);
+  return { ...createResearchMethods((system, input, tokens, validate = (value) => value) => router.complete(system, input, tokens, (response) => validate(parseContent(response)))), available: router.available };
 }

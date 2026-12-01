@@ -50,3 +50,8 @@ The worker tests mock the library call. In a staging worker environment, configu
 - Re-running identical records does not create duplicate leads.
 - The worker logs contain job identifiers and counts, not service keys or full raw content.
 - A failed job with an enabled source can be retried by an analyst while its attempt budget remains; stale running claims are recovered by the next worker poll.
+
+
+### Multi-provider AI configuration
+
+Use `.env.worker.example` as the configuration reference. Groq is primary, Gemini is the optional fallback, and OpenAI requires `AI_ALLOW_PAID_PROVIDERS=true` plus explicit selection. Provider names, models, and keys are independent. Configure model identifiers supported by your account. Never copy keys into documentation or Vercel. Rate limits trigger provider cooldown (honoring Retry-After; one hour when no reset hint is available), while invalid credentials disable the provider until restart. Unclaimed jobs remain queued while all providers are unavailable. An in-flight failed job retains the existing failure/rate-limited status and must be retried through the existing job workflow; automatic database requeue is not introduced. Existing deduplication remains unchanged. Review each enabled provider’s data handling and quota/billing terms before use; the OpenAI opt-in does not enforce billing settings on Groq or Gemini. Run `npm test -- --run` and `npm run worker:once` on the full repository after configuring private credentials.

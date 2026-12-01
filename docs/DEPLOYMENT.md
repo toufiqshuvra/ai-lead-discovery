@@ -1,6 +1,6 @@
 # Deployment guide
 
-This repository is deployment-ready but does not provision infrastructure. You need a Supabase project, Vercel account, worker host, API Anything installation/configuration, and an OpenAI API key. The NIH RePORTER, Europe PMC, ClinicalTrials.gov, Crossref, and Grants.gov integrations use their official public APIs. Deploy the web and worker as separate services.
+This repository is deployment-ready but does not provision infrastructure. You need a Supabase project, Vercel account, worker host, API Anything installation/configuration, and a configured AI provider API key. The NIH RePORTER, Europe PMC, ClinicalTrials.gov, Crossref, and Grants.gov integrations use their official public APIs. Deploy the web and worker as separate services.
 
 ## 1. Supabase database and authentication
 
@@ -53,8 +53,10 @@ Use a private worker host/container/platform that supports a continuously runnin
 1. Configure the worker host environment from `.env.worker.example`:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY` — service-role secret, worker only
-   - `OPENAI_API_KEY` — server-only OpenAI API key
-   - `OPENAI_MODEL` (optional; defaults to `gpt-4o-mini`)
+   - `GROQ_API_KEY` — primary provider key
+   - `GEMINI_API_KEY` — optional fallback key
+   - `OPENAI_API_KEY` — optional, requires explicit paid-provider opt-in
+   - See `.env.worker.example` for model and provider selection.
    - `AI_REQUEST_INTERVAL_MS` (minimum 6000; default 6000)
    - `AI_MAX_RETRIES` (0–10; default 3)
    - `CROSSREF_MAILTO` (optional contact for Crossref's polite pool)
@@ -86,3 +88,8 @@ The worker discovers bundled public operations through API Anything's `listSites
 - `.env.worker.example`: template containing worker-only secrets. Do not commit populated copies.
 - Vercel: public Supabase URL + anon key only.
 - Worker host: service-role key, OpenAI key, Supabase URL, and API Anything persistent configuration. `CROSSREF_MAILTO` is an optional non-secret contact setting.
+
+
+### Multi-provider AI configuration
+
+Use `.env.worker.example` as the configuration reference. Groq is primary, Gemini is the optional fallback, and OpenAI requires `AI_ALLOW_PAID_PROVIDERS=true` plus explicit selection. Provider names, models, and keys are independent. Configure model identifiers supported by your account. Never copy keys into documentation or Vercel. Rate limits trigger provider cooldown (honoring Retry-After; one hour when no reset hint is available), while invalid credentials disable the provider until restart. Unclaimed jobs remain queued while all providers are unavailable. An in-flight failed job retains the existing failure/rate-limited status and must be retried through the existing job workflow; automatic database requeue is not introduced. Existing deduplication remains unchanged. Review each enabled provider’s data handling and quota/billing terms before use; the OpenAI opt-in does not enforce billing settings on Groq or Gemini. Run `npm test -- --run` and `npm run worker:once` on the full repository after configuring private credentials.

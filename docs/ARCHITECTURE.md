@@ -35,7 +35,7 @@ Vercel handles interactive web and API traffic only. The Node worker is a separa
 - Natural-language research requests enter the authenticated `request_research_job()` RPC, which verifies active workspace membership and enqueues either a source job or a bounded topic query. Browser roles cannot directly insert worker-owned queue fields.
 - The worker discovers public API Anything operations from the installed catalog and their actual `describeOperation()` JSON Schemas. It validates selected identifiers and arguments again before calling `call(site, operation, args, { maxTier: 1, callOnly: true })`.
 - Configured official research providers (NIH RePORTER, Europe PMC, ClinicalTrials.gov, Crossref, and Grants.gov) use fixed public endpoints; user input is limited to bounded search terms, institution affiliation, dates, result count, and provider-specific filters. No user-controlled URL is fetched.
-- OpenAI requests are serialized per worker process with a minimum six-second start interval. HTTP `Retry-After` and temporary transport/server failures are retried with bounded backoff. The client always uses `api.openai.com` and rejects third-party endpoints so the OpenAI key cannot be sent to a different provider.
+- OpenAI requests are serialized per worker process with a minimum six-second start interval. HTTP `Retry-After` and temporary transport/server failures are retried with bounded backoff. Each provider uses its own fixed HTTPS endpoint and independent key; redirects are rejected.
 - NIH RePORTER, Europe PMC, ClinicalTrials.gov, and Crossref metadata is normalized into bounded researcher, institution, funding, publication, and provider fields.
 - Natural-language searches can persist both actionable leads and relevant articles with separate types, summaries, relevance explanations, and workspace-specific taxonomy assignments.
 - Cross-provider duplicates are serialized by workspace and a canonical DOI, URL, or source-scoped ID lock. Existing opportunity rows are not updated on a duplicate, preserving status, notes, and manually edited outreach.
@@ -73,3 +73,8 @@ Vercel handles interactive web and API traffic only. The Node worker is a separa
 | `PATCH` | `/api/workspaces/{id}/categories/{categoryId}` | Edit or deactivate a category without moving/deleting its data (admin only). |
 
 All routes use the user's Supabase SSR session; no endpoint accepts service-role credentials.
+
+
+### Multi-provider AI configuration
+
+Use `.env.worker.example` as the configuration reference. Groq is primary, Gemini is the optional fallback, and OpenAI requires `AI_ALLOW_PAID_PROVIDERS=true` plus explicit selection. Provider names, models, and keys are independent. Configure model identifiers supported by your account. Never copy keys into documentation or Vercel. Rate limits trigger provider cooldown (honoring Retry-After; one hour when no reset hint is available), while invalid credentials disable the provider until restart. Unclaimed jobs remain queued while all providers are unavailable. An in-flight failed job retains the existing failure/rate-limited status and must be retried through the existing job workflow; automatic database requeue is not introduced. Existing deduplication remains unchanged. Review each enabled provider’s data handling and quota/billing terms before use; the OpenAI opt-in does not enforce billing settings on Groq or Gemini. Run `npm test -- --run` and `npm run worker:once` on the full repository after configuring private credentials.
