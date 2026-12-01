@@ -48,5 +48,7 @@ Database security assertions are in `supabase/tests/`; run them after applying m
 - `worker/` — independent polling worker, dynamic API Anything catalog, official public API adapters, OpenAI planner/classifier, and tests.
 - `docs/` — security/architecture, testing, and Vercel/Supabase/worker setup.
 
+For a full product and implementation overview, including database tables, frontend surfaces, backend APIs, AI workflows, and the worker lifecycle, see [the technical overview](docs/TECHNICAL_OVERVIEW.md).
+
 No Supabase project, Vercel site, API Anything provider, or worker host is provisioned by this repository.
 # ai-lead-discovery

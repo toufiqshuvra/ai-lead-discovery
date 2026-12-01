@@ -29,3 +29,9 @@ export const workspaceCategoryUpdateSchema = z.object({
 export const workspaceMemberEmailSchema = z.string().trim().email().max(320);
 export const workspaceMemberRoleSchema = z.enum(["admin", "analyst", "viewer"]);
 export const workspaceMemberIdSchema = z.string().uuid();
+
+export const workspaceMemberInviteSchema = z.object({
+  email: workspaceMemberEmailSchema,
+  role: workspaceMemberRoleSchema,
+  all_workspaces: z.boolean().optional().default(false),
+}).strict();

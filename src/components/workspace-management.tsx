@@ -187,9 +187,10 @@ export function WorkspaceSettings({ workspace, categories, members }: {
       await requestJson(`/api/workspaces/${workspace.id}/members`, "POST", {
         email: form.get("email"),
         role: form.get("role"),
+        all_workspaces: form.get("all_workspaces") === "on",
       });
       formElement.reset();
-      setNotice("Workspace member added.");
+      setNotice("Workspace member access added.");
       router.refresh();
     } catch (reason) {
       showError(reason);
@@ -287,6 +288,10 @@ export function WorkspaceSettings({ workspace, categories, members }: {
         <label className="text-xs font-semibold">Account email<input type="email" name="email" required maxLength={320} className={fieldClass} placeholder="colleague@example.org" /></label>
         <label className="text-xs font-semibold">Role<select name="role" defaultValue="viewer" className={fieldClass}><option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="admin">Admin</option></select></label>
         <button className={buttonClass} disabled={busy === "member"}><Plus size={16} /> Add member</button>
+        <label className="flex items-start gap-2 text-xs leading-5 text-slate-600 sm:col-span-3">
+          <input type="checkbox" name="all_workspaces" className="mt-0.5 rounded border-slate-300 text-[#087f78] focus:ring-[#087f78]" />
+          <span><strong>Grant access to all workspaces</strong><br />Available only when you are an administrator in every active workspace.</span>
+        </label>
       </form>
       <ul className="divide-y divide-slate-100">
         {members.map((member) => <li key={member.user_id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">

@@ -4,6 +4,7 @@ import {
   workspaceCategoryUpdateSchema,
   workspaceCreateSchema,
   workspaceMemberEmailSchema,
+  workspaceMemberInviteSchema,
   workspaceMemberRoleSchema,
   workspaceUpdateSchema,
 } from "./workspace-schema";
@@ -45,5 +46,18 @@ describe("workspace management validation", () => {
       expect(workspaceMemberRoleSchema.safeParse(role).success).toBe(true);
     }
     expect(workspaceMemberRoleSchema.safeParse("owner").success).toBe(false);
+  });
+
+  it("validates member invitations including the all-workspaces option", () => {
+    expect(workspaceMemberInviteSchema.safeParse({
+      email: "member@example.org",
+      role: "analyst",
+      all_workspaces: true,
+    }).success).toBe(true);
+    expect(workspaceMemberInviteSchema.safeParse({
+      email: "member@example.org",
+      role: "analyst",
+      all_workspaces: "yes",
+    }).success).toBe(false);
   });
 });
