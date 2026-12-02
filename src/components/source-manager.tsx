@@ -380,7 +380,7 @@ export function SourceManager({
             <label className="text-xs font-medium text-slate-700">Source name<input required name="name" defaultValue={editingSource?.name ?? ""} placeholder="Research source" className="mt-1 w-full rounded-lg border-slate-200 text-sm" /></label>
             <label className="text-xs font-medium text-slate-700">Provider<select name="provider" value={provider} onChange={(event) => { if (isProvider(event.target.value)) setProvider(event.target.value); }} className="mt-1 w-full rounded-lg border-slate-200 text-sm">{SOURCE_PROVIDERS.map((item) => <option key={item} value={item}>{providerLabels[item]}</option>)}</select></label>
             {provider === "api_anything" ? <>
-              <label className="text-xs font-medium text-slate-700">Installed site ID<input required name="site" defaultValue={editingSource?.site ?? ""} placeholder="hacker-news" className="mt-1 w-full rounded-lg border-slate-200 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-700">Installed site ID<input required name="site" defaultValue={editingSource?.site ?? ""} placeholder="e.g. research-source-id" className="mt-1 w-full rounded-lg border-slate-200 text-sm" /></label>
               <label className="text-xs font-medium text-slate-700">Read operation<input required name="operation" defaultValue={editingSource?.operation ?? ""} placeholder="searchByDate" className="mt-1 w-full rounded-lg border-slate-200 text-sm" /></label>
               <label className="text-xs font-medium text-slate-700 sm:col-span-2">JSON arguments<textarea name="arguments" rows={4} defaultValue={argumentText(editingSource)} className="mt-1 w-full rounded-lg border-slate-200 font-mono text-xs" /></label>
             </> : <>

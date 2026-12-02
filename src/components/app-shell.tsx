@@ -33,7 +33,7 @@ export function AppShell({
   return (
     <div className="min-h-screen md:flex">
       <aside className="flex w-full shrink-0 flex-col border-b border-[var(--line)] bg-white md:sticky md:top-0 md:h-screen md:w-[250px] md:border-b-0 md:border-r">
-        <Link href="/" className="flex items-center gap-3 px-6 py-6">
+        <Link href={activeWorkspace ? `/?workspace=${activeWorkspace.id}` : "/"} className="flex items-center gap-3 px-6 py-6">
           <span className="grid size-10 place-items-center rounded-xl bg-[#dff4ef] text-lg font-bold text-[#087f78]">S</span>
           <span><span className="block text-sm font-bold tracking-[.14em]">SIGNAL DESK</span><span className="mt-1 block text-[10px] tracking-wide text-[var(--muted)]">LEAD RESEARCH WORKSPACE</span></span>
         </Link>
