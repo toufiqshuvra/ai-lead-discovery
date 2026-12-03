@@ -12,12 +12,14 @@ export const dynamic = "force-dynamic";
 type Workspace = { id: string; slug: string; name: string };
 const fmt = new Intl.NumberFormat("en");
 const PAGE_SIZES = [10, 25, 50, 100] as const;
+const HIGH_RELEVANCE_SCORE = 80;
 const leadFields = "id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,ai_summary,record_type,outreach_draft,research_metadata,discovered_at";
+type DashboardFocus = "high-relevance" | "drafts-to-review";
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ workspace?: string; q?: string; status?: string; category?: string; page?: string; pageSize?: string }>;
+  searchParams: Promise<{ workspace?: string; q?: string; status?: string; category?: string; focus?: string; page?: string; pageSize?: string }>;
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,7 +30,8 @@ export default async function DashboardPage({
     supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
   ]);
   const workspaces = (workspacesData ?? []) as Workspace[];
-  const { workspace: workspaceParam, q: searchParam, status: statusParam, category: categoryParam, page: pageParam, pageSize: pageSizeParam } = await searchParams;
+  const { workspace: workspaceParam, q: searchParam, status: statusParam, category: categoryParam, focus: focusParam, page: pageParam, pageSize: pageSizeParam } = await searchParams;
+  const focus: DashboardFocus | null = focusParam === "high-relevance" || focusParam === "drafts-to-review" ? focusParam : null;
   const workspace = workspaces.find((item) => item.id === workspaceParam) ?? workspaces[0];
   const role = membershipsData?.find((membership) => membership.workspace_id === workspace?.id)?.role ?? "viewer";
   const pageSize = PAGE_SIZES.find((size) => size === Number(pageSizeParam)) ?? 10;
@@ -54,6 +57,8 @@ export default async function DashboardPage({
       .order("id", { ascending: true });
     if (statusParam && isLeadStatus(statusParam)) query = query.eq("status", statusParam);
     if (categoryParam) query = query.eq("category_id", categoryParam);
+    if (focus === "high-relevance") query = query.gte("ai_relevance_score", HIGH_RELEVANCE_SCORE);
+    if (focus === "drafts-to-review") query = query.not("outreach_draft", "is", null).neq("outreach_draft", "");
     if (search) {
       const escapedSearch = search.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
       query = query.or(["title", "company", "description"].map((field) => `${field}.ilike."%${escapedSearch}%"`).join(","));
@@ -69,23 +74,38 @@ export default async function DashboardPage({
     leadResult = await buildQuery().range((page - 1) * pageSize, page * pageSize - 1);
   }
   const leads = (leadResult.data ?? []) as LeadRecord[];
-  const [{ data: categoriesData }, { data: activityData }] = await Promise.all([
+  const [categoriesResult, activityResult, highRelevanceResult, draftReviewResult] = await Promise.all([
     supabase.from("categories").select("id,name").eq("workspace_id", workspace.id).eq("active", true).order("name"),
     supabase.from("activity_logs").select("id,event_type,created_at,details").eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(5),
+    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).gte("ai_relevance_score", HIGH_RELEVANCE_SCORE),
+    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).not("outreach_draft", "is", null).neq("outreach_draft", ""),
   ]);
+  const categoriesData = categoriesResult.data;
+  const activityData = activityResult.data;
+  const highFit = highRelevanceResult.count ?? 0;
+  const hasDraft = draftReviewResult.count ?? 0;
   const leadIds = leads.map((lead) => lead.id);
   const { data: notesData } = leadIds.length
     ? await supabase.from("lead_notes").select("id,opportunity_id,author_id,body,created_at,updated_at").in("opportunity_id", leadIds).order("created_at", { ascending: false })
     : { data: [] };
   const notes = notesData ?? [];
-  const highFit = leads.filter((lead) => (lead.ai_relevance_score ?? 0) >= 80).length;
-  const hasDraft = leads.filter((lead) => Boolean(lead.outreach_draft)).length;
+  const filterHref = (nextFocus: DashboardFocus | null, resetFilters = false) => {
+    const params = new URLSearchParams({ workspace: workspace.id, page: "1", pageSize: String(pageSize) });
+    if (!resetFilters) {
+      if (search) params.set("q", search);
+      if (statusParam) params.set("status", statusParam);
+      if (categoryParam) params.set("category", categoryParam);
+    }
+    if (nextFocus) params.set("focus", nextFocus);
+    return `/?${params.toString()}`;
+  };
   const exportUrl = `/api/export?workspace=${workspace.id}${search ? `&q=${encodeURIComponent(search)}` : ""}${statusParam ? `&status=${encodeURIComponent(statusParam)}` : ""}${categoryParam ? `&category=${encodeURIComponent(categoryParam)}` : ""}`;
   const pageHref = (nextPage: number) => {
     const params = new URLSearchParams({ workspace: workspace.id, page: String(nextPage), pageSize: String(pageSize) });
     if (search) params.set("q", search);
     if (statusParam) params.set("status", statusParam);
     if (categoryParam) params.set("category", categoryParam);
+    if (focus) params.set("focus", focus);
     return `/?${params.toString()}`;
   };
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
@@ -105,17 +125,24 @@ export default async function DashboardPage({
     {(role === "admin" || role === "analyst") && <ResearchSearch workspaceId={workspace.id} />}
     <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {[
-        { label: "Visible opportunities", value: fmt.format(total), icon: Users, tone: "text-[#087f78] bg-[#e7f5f1]" },
-        { label: "High relevance", value: fmt.format(highFit), icon: Target, tone: "text-[#946d13] bg-[#fbf4df]" },
-        { label: "Drafts to review", value: fmt.format(hasDraft), icon: TrendingUp, tone: "text-[#4c62a3] bg-[#edf0fb]" },
+        { label: "Visible opportunities", value: fmt.format(total), icon: Users, tone: "text-[#087f78] bg-[#e7f5f1]", href: filterHref(null, true), active: focus === null && !search && !statusParam && !categoryParam },
+        { label: "High relevance", value: fmt.format(highFit), icon: Target, tone: "text-[#946d13] bg-[#fbf4df]", href: filterHref(focus === "high-relevance" ? null : "high-relevance"), active: focus === "high-relevance" },
+        { label: "Drafts to review", value: fmt.format(hasDraft), icon: TrendingUp, tone: "text-[#4c62a3] bg-[#edf0fb]", href: filterHref(focus === "drafts-to-review" ? null : "drafts-to-review"), active: focus === "drafts-to-review" },
         { label: "Pipeline status", value: "Human-led", icon: Filter, tone: "text-[#72509d] bg-[#f2ecf8]" },
-      ].map(({ label, value, icon: Icon, tone }) => <div key={label} className="rounded-2xl border border-[var(--line)] bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs font-medium text-[var(--muted)]">{label}</span><span className={`grid size-8 place-items-center rounded-lg ${tone}`}><Icon size={16} /></span></div><p className="mt-3 text-2xl font-semibold">{value}</p></div>)}
+      ].map(({ label, value, icon: Icon, tone, href, active }) => {
+        const content = <><div className="flex items-center justify-between"><span className="text-xs font-medium text-[var(--muted)]">{label}</span><span className={`grid size-8 place-items-center rounded-lg ${tone}`}><Icon size={16} /></span></div><p className="mt-3 text-2xl font-semibold">{value}</p></>;
+        const className = `rounded-2xl border p-4 ${active ? "border-[#087f78] bg-[#f6faf9] ring-1 ring-[#087f78]" : "border-[var(--line)] bg-white"} ${href ? "text-left transition-colors hover:border-[#087f78]" : ""}`;
+        return href
+          ? <Link key={label} href={href} aria-current={active ? "true" : undefined} className={className}>{content}</Link>
+          : <div key={label} className={className}>{content}</div>;
+      })}
     </section>
 
     <div className="mb-4 flex flex-col justify-between gap-4 rounded-2xl border border-[var(--line)] bg-white p-4 sm:flex-row sm:items-center">
       <form className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
         <input type="hidden" name="workspace" value={workspace.id} />
         <input type="hidden" name="pageSize" value={pageSize} />
+        {focus && <input type="hidden" name="focus" value={focus} />}
         <label className="relative min-w-0 flex-1"><span className="sr-only">Search leads</span><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input name="q" defaultValue={search ?? ""} placeholder="Search title, organization, or details…" className="w-full rounded-xl border-slate-200 py-2.5 pl-9 pr-3 text-sm focus:border-[#087f78] focus:ring-[#087f78]" /></label>
         <select name="status" defaultValue={statusParam ?? ""} className="rounded-xl border-slate-200 py-2.5 text-sm focus:border-[#087f78] focus:ring-[#087f78]"><option value="">All statuses</option>{["new","qualified","contacted","in_progress","won","lost","archived"].map((item) => <option key={item} value={item}>{item.replaceAll("_"," ")}</option>)}</select>
         <select name="category" defaultValue={categoryParam ?? ""} className="rounded-xl border-slate-200 py-2.5 text-sm focus:border-[#087f78] focus:ring-[#087f78]"><option value="">All categories</option>{(categoriesData ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -124,7 +151,7 @@ export default async function DashboardPage({
       <p className="whitespace-nowrap text-xs text-[var(--muted)]">{fmt.format(total)} total opportunities</p>
     </div>
 
-    {leadResult.error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Could not load opportunities. Check the database migration and your workspace membership.</p>}
+    {(leadResult.error || highRelevanceResult.error || draftReviewResult.error) && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Could not load opportunities or workspace totals. Check the database migration and your workspace membership.</p>}
     <LeadList
       leads={leads}
       notes={notes}
@@ -141,6 +168,7 @@ export default async function DashboardPage({
           {search && <input type="hidden" name="q" value={search} />}
           {statusParam && <input type="hidden" name="status" value={statusParam} />}
           {categoryParam && <input type="hidden" name="category" value={categoryParam} />}
+          {focus && <input type="hidden" name="focus" value={focus} />}
           <label htmlFor="page-size" className="text-xs text-[var(--muted)]">Rows</label>
           <select id="page-size" name="pageSize" defaultValue={pageSize} className="rounded-lg border-slate-200 py-1.5 text-xs">
             {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
