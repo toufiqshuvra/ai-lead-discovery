@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, ChevronDown, Clipboard, MessageSquareText, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { LEAD_STATUSES, type LeadRecord, type LeadStatus } from "@/lib/lead-domain";
+import { authenticatedFetch } from "@/lib/supabase/browser";
 
 type Note = { id: string; opportunity_id: string; body: string; author_id: string; created_at: string; updated_at: string | null };
 
@@ -39,7 +40,7 @@ export function LeadList({
   useEffect(() => setNoteRecords(notes), [notes]);
 
   async function send(path: string, method: "PATCH" | "POST" | "DELETE", payload: unknown) {
-    const response = await fetch(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await authenticatedFetch(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error ?? "Could not save your change.");
     return data;
@@ -134,7 +135,7 @@ export function LeadList({
                 <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${lead.record_type === "article" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>{lead.record_type === "article" ? "Research article" : "Lead"}</span>
                 {lead.ai_classification && <span className="rounded-full bg-[#e7f5f1] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#087f78]">{lead.ai_classification}</span>}
                 <span className="text-xs text-[var(--muted)]">Added {dateLabel(lead.discovered_at)}</span>
-                {lead.ai_relevance_score !== null && <span className="ml-auto rounded-full bg-[#f2f6f7] px-2.5 py-1 text-xs font-semibold text-slate-700">{lead.ai_relevance_score}/100 match</span>}
+                {lead.ai_relevance_score !== null && <span className="lead-match-score ml-auto rounded-full bg-[#f2f6f7] px-2.5 py-1 text-xs font-semibold text-slate-700">{lead.ai_relevance_score}/100 match</span>}
               </div>
               <h3 className="text-lg font-semibold leading-snug">{lead.url ? <a href={lead.url} target="_blank" rel="noreferrer" className="hover:text-[#087f78]">{lead.title} <ArrowUpRight className="inline" size={15} /></a> : lead.title}</h3>
               <p className="mt-1 text-sm font-medium text-slate-600">{lead.company ?? "Organization not identified"}</p>

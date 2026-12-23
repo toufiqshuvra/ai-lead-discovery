@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Archive, Clock3, Pencil, Play, Plus, Radio, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { SOURCE_PROVIDERS } from "@/lib/source-schema";
+import { authenticatedFetch } from "@/lib/supabase/browser";
 
 type Provider = typeof SOURCE_PROVIDERS[number];
 type Source = {
@@ -83,7 +84,7 @@ export function SourceManager({
   const [jobRows, setJobRows] = useState(jobs);
 
   async function submit(path: string, method: "POST" | "PATCH", body: unknown) {
-    const response = await fetch(path, {
+    const response = await authenticatedFetch(path, {
       method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),

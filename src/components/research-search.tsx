@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Search, Sparkles } from "lucide-react";
+import { authenticatedFetch } from "@/lib/supabase/browser";
 
 type JobStatus = "queued" | "running" | "completed" | "failed" | "blocked" | "rate_limited" | "pending";
 type ResearchJob = {
@@ -34,7 +35,7 @@ export function ResearchSearch({ workspaceId }: { workspaceId: string }) {
     setError("");
     setJob(null);
     try {
-      const response = await fetch("/api/jobs", {
+      const response = await authenticatedFetch("/api/jobs", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ workspace_id: workspaceId, search_query: searchQuery }),
@@ -47,7 +48,7 @@ export function ResearchSearch({ workspaceId }: { workspaceId: string }) {
 
       for (let attempt = 0; attempt < 180; attempt += 1) {
         await sleep(5000);
-        const statusResponse = await fetch(`/api/jobs/${created.id}`, { cache: "no-store" });
+        const statusResponse = await authenticatedFetch(`/api/jobs/${created.id}`, { cache: "no-store" });
         const current = await statusResponse.json();
         if (!statusResponse.ok) throw new Error(current.error ?? "Could not check research status.");
         setJob(current as ResearchJob);
@@ -64,12 +65,12 @@ export function ResearchSearch({ workspaceId }: { workspaceId: string }) {
     }
   }
 
-  return <section aria-labelledby="research-search-heading" className="mb-6 rounded-2xl border border-[#cbe5e1] bg-gradient-to-br from-[#f3fbf9] to-white p-5 sm:p-6">
+  return <section aria-labelledby="research-search-heading" className="research-search-card mb-6 rounded-2xl border border-[#cbe5e1] bg-gradient-to-br from-[#f3fbf9] to-white p-5 sm:p-6">
     <div className="flex items-start gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e1f3ef] text-[#087f78]"><Sparkles size={19} /></span>
+      <span className="research-search-icon grid size-10 shrink-0 place-items-center rounded-xl bg-[#e1f3ef] text-[#087f78]"><Sparkles size={19} /></span>
       <div className="min-w-0 flex-1">
-        <h2 id="research-search-heading" className="font-semibold">Research a topic</h2>
-        <p className="mt-1 text-sm leading-5 text-[var(--muted)]">Describe a business need or research question. Signal Desk selects public sources, checks results, and finds relevant leads and articles.</p>
+        <h2 id="research-search-heading" className="research-search-heading font-semibold">Research a topic</h2>
+        <p className="research-search-description mt-1 text-sm leading-5 text-[var(--muted)]">Describe a business need or research question. Signal Desk selects public sources, checks results, and finds relevant leads and articles.</p>
         <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Research topic or business requirement</span>
@@ -82,13 +83,13 @@ export function ResearchSearch({ workspaceId }: { workspaceId: string }) {
               required
               disabled={submitting}
               placeholder="e.g. University grants for digital health interventions"
-              className="w-full rounded-xl border-slate-200 bg-white py-3 pl-9 pr-3 text-sm focus:border-[#087f78] focus:ring-[#087f78] disabled:opacity-60"
+              className="research-search-input w-full rounded-xl border-slate-200 bg-white py-3 pl-9 pr-3 text-sm text-slate-800 focus:border-[#087f78] focus:ring-[#087f78] disabled:opacity-60"
             />
           </label>
           <button
             type="submit"
             disabled={submitting || query.trim().length < 3}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#087f78] px-5 text-sm font-semibold text-white hover:bg-[#05635e] disabled:cursor-not-allowed disabled:opacity-55"
+            className="research-search-button inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#087f78] px-5 text-sm font-semibold text-white hover:bg-[#05635e] disabled:cursor-not-allowed disabled:opacity-55"
           >
             {submitting ? <LoaderCircle size={16} className="animate-spin" /> : <Search size={16} />}
             {submitting ? "Researching…" : "Search public sources"}

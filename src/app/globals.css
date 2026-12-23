@@ -23,6 +23,10 @@
   --mint: #183833;
 }
 
+[data-theme="dark"] .signal-desk-logo {
+  filter: brightness(0) invert(1);
+}
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
 button, input, select, textarea { font: inherit; }
@@ -34,18 +38,91 @@ a { color: inherit; text-decoration: none; }
 [data-theme="dark"] .bg-\[\#fcfdfd\] { background-color: #172229 !important; }
 [data-theme="dark"] .bg-slate-100 { background-color: #26353e !important; }
 [data-theme="dark"] .bg-slate-200 { background-color: #33434d !important; }
+[data-theme="dark"] .bg-\[\#e7f5f1\] { background-color: #183833 !important; }
+[data-theme="dark"] .bg-\[\#f6faf9\] { background-color: #17312f !important; }
+[data-theme="dark"] .bg-\[\#f2f8f6\],
+[data-theme="dark"] .bg-\[\#fcfdfd\] { background-color: #172229 !important; }
+[data-theme="dark"] .bg-\[\#edf0fb\] { background-color: #252d43 !important; }
+[data-theme="dark"] .bg-\[\#fbf4df\] { background-color: #3d3522 !important; }
+[data-theme="dark"] .bg-\[\#f2ecf8\] { background-color: #332840 !important; }
+[data-theme="dark"] .hover\:bg-slate-50:hover { background-color: #26353e !important; }
+[data-theme="dark"] .hover\:bg-slate-100:hover { background-color: #26353e !important; }
+[data-theme="dark"] .hover\:border-\[\#087f78\]:hover { border-color: #53caba !important; }
 [data-theme="dark"] .border-slate-100,
 [data-theme="dark"] .border-slate-200,
 [data-theme="dark"] .border-slate-300,
 [data-theme="dark"] .divide-slate-100 > :not(:last-child) { border-color: #33434d !important; }
+[data-theme="dark"] .border-\[\#087f78\] { border-color: #53caba !important; }
 [data-theme="dark"] .text-slate-400,
 [data-theme="dark"] .text-slate-500,
 [data-theme="dark"] .text-slate-600,
 [data-theme="dark"] .text-slate-700 { color: #b6c4cc !important; }
 [data-theme="dark"] .text-slate-800 { color: #e6eef2 !important; }
+[data-theme="dark"] .text-\[\#087f78\] { color: #79d6c9 !important; }
+[data-theme="dark"] .ring-\[\#087f78\] { --tw-ring-color: #53caba !important; }
+[data-theme="dark"] .focus\:border-\[\#087f78\]:focus { border-color: #53caba !important; }
+[data-theme="dark"] .focus\:ring-\[\#087f78\]:focus { --tw-ring-color: #53caba !important; }
 [data-theme="dark"] input,
 [data-theme="dark"] select,
 [data-theme="dark"] textarea { background-color: #172229; color: #e6eef2; border-color: #465761; }
 [data-theme="dark"] input::placeholder,
 [data-theme="dark"] textarea::placeholder { color: #91a1ab; }
+[data-theme="dark"] .research-search-input {
+  background-color: #172229;
+  color: #e6eef2;
+}
+[data-theme="dark"] .research-search-input::placeholder {
+  color: #a9b7bf;
+  opacity: 1;
+}
+[data-theme="dark"] .research-search-input:hover,
+[data-theme="dark"] .research-search-input:active {
+  background-color: #1d2a32;
+  color: #ffffff;
+}
+[data-theme="dark"] .research-search-input:focus {
+  background-color: #1d2a32;
+  color: #ffffff;
+}
+[data-theme="dark"] .research-search-card {
+  background: #19252d;
+  border-color: #465761;
+  color: #e6eef2;
+}
+[data-theme="dark"] .research-search-heading {
+  color: #f1f7f9;
+}
+[data-theme="dark"] .research-search-description,
+[data-theme="dark"] .research-search-card [role="status"],
+[data-theme="dark"] .research-search-card [role="alert"] {
+  color: #a9b7bf;
+}
+[data-theme="dark"] .research-search-icon {
+  background-color: #183833;
+  color: #79d6c9;
+}
+[data-theme="dark"] .research-search-button {
+  background-color: #087f78;
+  color: #ffffff;
+  border: 1px solid #53caba;
+}
+[data-theme="dark"] .research-search-button:hover:not(:disabled),
+[data-theme="dark"] .research-search-button:focus-visible {
+  background-color: #05635e;
+  color: #ffffff;
+}
+[data-theme="dark"] .research-search-button:active:not(:disabled) {
+  background-color: #044b47;
+  color: #ffffff;
+}
+[data-theme="dark"] .lead-match-score {
+  background-color: #26353e;
+  color: #dce9ed;
+}
+[data-theme="dark"] .lead-match-score:hover,
+[data-theme="dark"] .lead-match-score:focus-visible,
+[data-theme="dark"] .lead-match-score:active {
+  background-color: #334852;
+  color: #ffffff;
+}
 [data-theme="dark"] header { background-color: rgb(25 37 45 / 92%); }

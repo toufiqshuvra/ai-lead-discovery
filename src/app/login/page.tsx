@@ -25,7 +25,7 @@ export default async function LoginPage({
           <div>
             <p className="mb-4 text-xs font-bold uppercase tracking-[.2em] text-[#a6d9cd]">Research with a human in the loop</p>
             <h1 className="max-w-md text-4xl font-semibold leading-tight">Find the right opportunity. Make the next move count.</h1>
-            <p className="mt-5 max-w-sm text-sm leading-6 text-[#c5d9d9]">A focused lead workspace for InNeed Cloud and Translara.</p>
+            <p className="mt-5 max-w-sm text-sm leading-6 text-[#c5d9d9]">A focused workspace for human-reviewed lead research.</p>
           </div>
           <p className="text-xs text-[#b3c9c8]">Private workspace access is granted by an administrator.</p>
         </div>

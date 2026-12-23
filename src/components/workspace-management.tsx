@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Check, Pencil, Plus, UserMinus, X } from "lucide-react";
+import { authenticatedFetch } from "@/lib/supabase/browser";
 
 type Workspace = {
   id: string;
@@ -23,7 +24,7 @@ const fieldClass = "mt-1 w-full rounded-xl border-slate-200 px-3 py-2.5 text-sm 
 const buttonClass = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#087f78] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#05635e] disabled:opacity-60";
 
 async function requestJson(path: string, method: "POST" | "PATCH" | "DELETE", body: unknown) {
-  const response = await fetch(path, {
+  const response = await authenticatedFetch(path, {
     method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),

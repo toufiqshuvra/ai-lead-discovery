@@ -42,7 +42,7 @@ export default async function DashboardPage({
       <div className="mx-auto max-w-xl rounded-3xl border border-[var(--line)] bg-white p-8 text-center sm:p-12">
         <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#e7f5f1] text-[#087f78]"><Users size={24} /></div>
         <h1 className="mt-5 text-2xl font-semibold">Workspace access is required</h1>
-        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Your account is signed in, but an administrator has not granted access to InNeed Cloud or Translara yet. Ask an administrator to add your user ID to a workspace membership.</p>
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Your account is signed in, but an administrator has not granted you access to a workspace yet. Ask an administrator to add your user ID to a workspace membership.</p>
         <p className="mt-5 rounded-xl bg-slate-50 p-3 text-left text-xs text-slate-600">Account: <strong>{user.email}</strong><br />User ID: <code>{user.id}</code></p>
       </div>
     </AppShell>;

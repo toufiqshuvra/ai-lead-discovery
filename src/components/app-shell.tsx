@@ -3,6 +3,8 @@ import { Activity, Building2, CircleHelp, LayoutDashboard, LogOut, Radio, UserRo
 import { signOut } from "@/app/login/actions";
 import { WorkspacePicker } from "@/components/workspace-picker";
 import { ThemeControl } from "@/components/theme-control";
+import { WorkspaceTitle } from "@/components/workspace-title";
+import { AuthSession } from "@/components/auth-session";
 
 type Workspace = { id: string; slug: string; name: string };
 type WorkspaceRole = "admin" | "analyst" | "viewer";
@@ -32,10 +34,12 @@ export function AppShell({
   ];
   return (
     <div className="min-h-screen md:flex">
+      <AuthSession />
+      <WorkspaceTitle workspaceName={activeWorkspace?.name} />
       <aside className="flex w-full shrink-0 flex-col border-b border-[var(--line)] bg-white md:sticky md:top-0 md:h-screen md:w-[250px] md:border-b-0 md:border-r">
-        <Link href={activeWorkspace ? `/?workspace=${activeWorkspace.id}` : "/"} className="flex items-center gap-3 px-6 py-6">
-          <span className="grid size-10 place-items-center rounded-xl bg-[#dff4ef] text-lg font-bold text-[#087f78]">S</span>
-          <span><span className="block text-sm font-bold tracking-[.14em]">SIGNAL DESK</span><span className="mt-1 block text-[10px] tracking-wide text-[var(--muted)]">LEAD RESEARCH WORKSPACE</span></span>
+        <Link href={activeWorkspace ? `/?workspace=${activeWorkspace.id}` : "/"} prefetch={false} aria-label="Signal Desk dashboard" className="flex items-center px-5 py-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/single_desk.svg" alt="Signal Desk" className="signal-desk-logo h-12 w-auto max-w-[198px]" />
         </Link>
         <div className="px-4 pb-5">
           <label htmlFor="workspace-picker" className="mb-2 flex items-center gap-2 px-2 text-[10px] font-bold uppercase tracking-[.15em] text-[var(--muted)]"><Building2 size={13} /> Workspace</label>
@@ -45,7 +49,7 @@ export function AppShell({
           {nav.map(({ href, label, icon: Icon }) => {
             const active = activePath === href;
             const query = activeWorkspace ? `?workspace=${activeWorkspace.id}` : "";
-            return <Link key={href} aria-current={active ? "page" : undefined} href={`${href}${query}`} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "bg-[#e7f5f1] text-[#087f78]" : "text-slate-600 hover:bg-slate-50"}`}><Icon size={17} />{label}</Link>;
+            return <Link key={href} prefetch={false} aria-current={active ? "page" : undefined} href={`${href}${query}`} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "bg-[#e7f5f1] text-[#087f78]" : "text-slate-600 hover:bg-slate-50"}`}><Icon size={17} />{label}</Link>;
           })}
         </nav>
         <div className="mt-auto hidden px-5 pb-5 md:block">
