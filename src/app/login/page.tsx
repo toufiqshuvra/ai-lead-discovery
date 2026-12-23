@@ -18,9 +18,9 @@ export default async function LoginPage({
     <main className="flex min-h-screen items-center justify-center px-5 py-12">
       <section className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-sm md:grid-cols-[1.05fr_.95fr]">
         <div className="hidden min-h-[580px] flex-col justify-between bg-[#103d43] p-12 text-white md:flex">
-          <div className="flex items-center gap-3 text-sm font-semibold tracking-wide">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#b8eee1] text-[#115b56]">S</span>
-            SIGNAL DESK
+          <div className="flex items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/single_desk.svg" alt="Signal Desk" className="login-logo login-logo-on-dark h-12 w-auto max-w-[198px]" />
           </div>
           <div>
             <p className="mb-4 text-xs font-bold uppercase tracking-[.2em] text-[#a6d9cd]">Research with a human in the loop</p>
@@ -31,7 +31,8 @@ export default async function LoginPage({
         </div>
         <div className="flex flex-col justify-center p-8 sm:p-12">
           <div className="mb-10 md:hidden">
-            <span className="font-bold tracking-widest text-[#087f78]">SIGNAL DESK</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/single_desk.svg" alt="Signal Desk" className="login-logo h-11 w-auto max-w-[198px]" />
           </div>
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#087f78]">Welcome back</p>
           <h2 className="mt-2 text-3xl font-semibold">Sign in to your workspace</h2>
