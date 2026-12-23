@@ -13,7 +13,7 @@ This repository is deployment-ready but does not provision infrastructure. You n
    npx supabase db push
    ```
 
-   The initial migration creates the two workspaces and all eleven requested workspace-scoped taxonomy categories. It creates **no Auth users or membership rows**. Later workspace-management migrations preserve these tenants and add secure create/admin, member, taxonomy, criteria, and archival operations.
+   Initial migrations create example seeded workspaces and their seed taxonomy categories. They create **no Auth users or membership rows**. Later workspace-management migrations preserve these tenants and add secure create/admin, member, taxonomy, criteria, and archival operations for additional workspaces.
 3. In Supabase Auth settings, configure allowed sign-in methods and disable public signups if not needed. Create/invite trusted users via the Supabase dashboard or a controlled admin flow.
 4. Create the initial administrators for the seeded workspaces only after the Auth users exist. In the SQL editor, substitute the actual Auth UUIDs:
 
@@ -35,6 +35,10 @@ This repository is deployment-ready but does not provision infrastructure. You n
 
 5. After signing in, any provisioned user can create a separate workspace from the workspace selector. The database transaction assigns that creator the first `admin` role. Workspace admins can add only existing Auth accounts by email and assign `Admin`, `Analyst`, or `Viewer`; public signup remains disabled unless explicitly enabled by the operator.
 
+For normal web operation, configure Supabase Auth with appropriate site and redirect URLs for the deployed domains. The browser client persists sessions, enables Supabase access-token auto-refresh, and detects URL session callbacks. Supabase refresh locking prevents application callers from issuing independent duplicate refresh sequences. Server routes rely on SSR cookies and may receive a current bearer token from browser API calls. Restart or reauthentication is not expected for ordinary access-token expiration.
+
+The application should show `/login` only for a genuinely missing/invalid session or explicit sign-out, not merely as a result of an access-token expiration. Rotate refresh/recovery settings in Supabase rather than implementing a custom refresh-token store.
+
 ## 2. Deploy the web app to Vercel
 
 1. Push this repository to GitHub and import it in Vercel as a Next.js project.
@@ -45,6 +49,8 @@ This repository is deployment-ready but does not provision infrastructure. You n
 4. Deploy, then test login and both workspace access boundaries.
 
 **Never add `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, or worker secrets to Vercel.** The app's server/browser Supabase clients use the anon key and rely on RLS.
+
+The web UI includes the `single_desk.svg` brand asset and favicon in `public/`, Light/Dark/System presentation, and workspace-aware browser titles. Confirm deployed static assets are included in the Next.js build and configure Supabase redirect URLs for the deployed login/domain routes.
 
 ## 3. Deploy the worker separately
 

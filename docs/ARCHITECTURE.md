@@ -20,14 +20,28 @@ Vercel handles interactive web and API traffic only. The Node worker is a separa
 
 ## Tenant and role model
 
-- `workspaces` contains independent `inneed-cloud` and `translara` tenants and may contain additional customer/team workspaces. Existing seed rows and records are unchanged by workspace-management migrations.
+- `workspaces` contains independent tenants. Initial migrations seed example `InNeed Cloud` and `Translara` tenants, but workspace identity is database-driven and the application supports additional customer/team workspaces. Existing seed rows and records are unchanged by workspace-management migrations.
 - A signed-in, provisioned account may create a workspace only through `create_workspace()`, which atomically adds the creator as its first `admin`. There is no anonymous workspace creation or public signup flow.
 - `workspace_members` grants `admin`, `analyst`, or `viewer` membership. Only workspace admins can add users, assign roles, or remove members, through role-checked RPCs. The database prevents removing or demoting the last admin and browser clients cannot directly write membership rows.
 - RLS uses `has_workspace_role()` to scope business data to the authenticated user. Composite foreign keys prevent records from referencing categories, sources, or leads in another workspace.
 - Administrators can edit workspace identity and AI classification criteria, and manage workspace-specific categories and keywords. Category deactivation preserves existing lead references. Workspace archival is soft: member access is hidden, sources/schedules are disabled, queued/running jobs are blocked, and underlying business records are retained.
 - Restrictive RLS policies make all workspace-scoped rows inaccessible to authenticated users after archival. Worker-side status checks and database insert guards prevent research from continuing to create records for archived workspaces.
 - Viewers can read. Analysts and admins can configure sources/schedules, add notes, and change lead status/outreach drafts. The browser cannot insert leads or alter AI results/raw records. The worker owns lead discovery and AI fields.
-- Initial admin membership for the seeded InNeed Cloud and Translara workspaces is provisioned by a trusted administrator after creating the Auth user; new workspaces bootstrap their creator as admin in the database transaction.
+- Initial admin memberships for seeded example workspaces are provisioned by a trusted administrator after creating the Auth user; new workspaces bootstrap their creator as admin in the database transaction.
+
+## Browser sessions and presentation
+
+- The browser uses one shared `@supabase/ssr` client with persisted sessions, built-in access-token auto-refresh, URL session detection, and Supabase's refresh locking.
+- Refresh is performed by Supabase Auth rather than a custom polling or duplicate refresh loop. Authenticated browser API calls obtain the current session and send its latest access token; server Supabase clients validate that session and/or SSR cookies.
+- Invalid or explicitly signed-out sessions are handled without logging users out for ordinary transient refresh errors. Application navigation redirects to `/login` only when the session is absent or invalid.
+- Next.js proxy/session handling refreshes auth cookies for server requests. Server components may not write cookies directly, so middleware-provided refreshed cookies are the source of truth for those requests.
+- The shell uses the `single_desk.svg` brand asset, with a theme-aware white treatment in Dark mode. The login page uses the same asset for desktop and mobile layouts.
+- Light and System/Dark appearance preferences are persisted locally. Shared theme styles preserve contrast for active navigation, selected controls, cards, inputs/placeholders, badges, hover, and focus states.
+- The active workspace name is database-driven and used for the browser tab title (`<Workspace name> | Signal Desk`) while no selected workspace falls back to `Signal Desk`.
+
+## Application shell and navigation
+
+The responsive shell is shared across workspace pages and includes dashboard, sources/schedules, activity, admin settings, help, account/theme controls, and workspace selection. Sidebar links use Next.js navigation with workspace query context so route changes render server data reliably rather than depending on a full-page reload.
 
 ## Research and AI safety
 

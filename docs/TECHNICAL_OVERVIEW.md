@@ -4,12 +4,7 @@
 
 Signal Desk is a multi-workspace lead and research intelligence application. It discovers public opportunities and research records, uses AI to classify and summarize them, presents them in a pipeline, and keeps all human follow-up decisions under analyst or administrator control.
 
-The application is designed around two seeded tenants:
-
-- **InNeed Cloud**: cloud, AWS, Kubernetes, infrastructure modernization, managed services, DevOps, and optimization opportunities.
-- **Translara**: academic research, research translation, digital health, clinical research, publications, grants, and institutional collaboration.
-
-Authenticated users may have separate roles in each workspace. The database also supports additional workspaces that a signed-in user can create. Workspace membership is not global; a user must be granted access to each tenant independently.
+Initial migrations include example seeded workspaces, but workspace names and identities are data-driven rather than embedded application assumptions. Authenticated users may have separate roles in each workspace. Provisioned users can create additional workspaces, and administrators can grant access to registered accounts. Workspace membership is not global; a user must be granted access to each tenant independently.
 
 The system has no autonomous outreach or messaging integration. AI may generate an editable draft, but the application never sends email or messages.
 
@@ -35,12 +30,13 @@ The system has no autonomous outreach or messaging integration. AI may generate 
 
 ```text
 Browser
-  │ Supabase Auth, signed-in SSR session
+  │ Supabase Auth; persisted/auto-refreshed SSR session
   ▼
 Next.js web application
   ├── Server-rendered dashboard and administration pages
   ├── Server route handlers for checked mutations
-  └── Anon-key Supabase client + PostgreSQL RLS
+  ├── Singleton browser Supabase client + PostgreSQL RLS
+  └── Latest access token attached to authenticated API requests
                          │
                          ▼
                 Supabase PostgreSQL
@@ -78,7 +74,7 @@ Stores one tenant/workspace.
 - `archived_at`: soft-archive timestamp
 - `created_at`
 
-The initial migration seeds InNeed Cloud and Translara. A later migration adds a database function for creator-admin bootstrap and workspace lifecycle operations.
+Initial migrations seed example InNeed Cloud and Translara workspaces for backward-compatible deployments. Later migrations add database functions for creator-admin bootstrap and workspace lifecycle operations, and do not limit the application to those tenants.
 
 #### `workspace_members`
 
@@ -210,9 +206,13 @@ Security-relevant migrations revoke direct browser inserts/updates where RPC or 
 
 - Supabase sign-in is required for application pages.
 - Signed-out users are redirected to `/login`.
+- The browser Supabase client persists sessions and enables built-in access-token refresh. Supabase coordinates concurrent refresh operations rather than relying on an application refresh timer or duplicate refresh calls.
+- Browser API requests obtain the current Supabase session and attach its latest access token. Server route clients accept the SSR/session cookie or bearer token and validate the authenticated user.
+- Proxy/session handling refreshes auth cookies for server requests. Ordinary refresh failures are not logged as a user-initiated sign-out; invalid or signed-out sessions redirect only when authentication is definitively unavailable.
 - Public sign-up is not exposed in the UI.
 - Users without workspace membership receive an access-required screen with their account and user ID.
-- The workspace picker switches the active tenant and reloads workspace-scoped data.
+- The database-driven workspace picker switches the active tenant and reloads workspace-scoped data; the application is not limited to seeded names or counts.
+- Workspace creation is available through the workspace-management flow and database creator-admin bootstrap.
 - Workspace records become inaccessible after soft archival.
 
 ### Global application shell
@@ -227,6 +227,10 @@ The responsive application shell includes:
 - Account menu and sign-out
 - Theme control
 - Responsive desktop sidebar and mobile navigation
+- The clickable `single_desk.svg` brand asset instead of a text/S placeholder
+- Workspace-scoped Next.js navigation that reliably renders route content
+
+The selected workspace name is used for the browser tab title (`<Workspace name> | Signal Desk`; `Signal Desk` when none is selected). Light, Dark, and System appearance modes are supported. Dark mode includes explicit surface, foreground, placeholder, border, selected, hover, and focus treatments so nested card/input/button elements do not inherit an unreadable light-theme override. Light-mode styling is preserved.
 
 ### Lead discovery dashboard
 
@@ -287,7 +291,7 @@ The activity page shows a chronological, workspace-scoped audit trail of status 
 
 ### Help and theme
 
-The help page explains product concepts and review expectations. The theme control provides persistent light/dark display preferences.
+The help page explains product concepts and review expectations. The theme control provides persistent Light/Dark/System display preferences. The login page and application shell use the shared `single_desk.svg` asset; Dark mode applies a high-contrast white treatment while Light mode preserves the original artwork.
 
 ## 5. Backend API functionality
 
