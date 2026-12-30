@@ -2,25 +2,31 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SourceManager } from "@/components/source-manager";
-import { createClient, getSessionUser } from "@/lib/supabase/server";
+import {
+  createClient,
+  getSessionUser,
+} from "@/lib/supabase/server";
+import { toPublicJob } from "@/lib/job-status";
 
 export const dynamic = "force-dynamic";
 
 export default async function SourcesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ workspace?: string }>;
+  searchParams: Promise<{
+    workspace?: string;
+  }>;
 }) {
   const supabase = await createClient();
 
-  // Verify authenticated user
+  // Verify authenticated user.
   const user = await getSessionUser(supabase);
 
   if (!user) {
     redirect("/login");
   }
 
-  // Load available workspaces and user memberships
+  // Load available workspaces and user memberships.
   const [
     { data: workspacesData },
     { data: membershipData },
@@ -41,22 +47,24 @@ export default async function SourcesPage({
   const { workspace: wanted } = await searchParams;
 
   const workspace =
-    workspaces.find((item) => item.id === wanted) ??
-    workspaces[0];
+    workspaces.find(
+      (item) => item.id === wanted
+    ) ?? workspaces[0];
 
   if (!workspace) {
     redirect("/");
   }
 
-  // Determine workspace permissions
+  // Determine workspace permissions.
   const role = membershipData?.find(
-    (item) => item.workspace_id === workspace.id
+    (item) =>
+      item.workspace_id === workspace.id
   )?.role;
 
   const canEdit =
     role === "admin" || role === "analyst";
 
-  // Fetch active sources, schedules and research history
+  // Fetch active sources, schedules and research history.
   const [
     { data: sourceRows, error: sourceError },
     { data: scheduleRows },
@@ -69,7 +77,9 @@ export default async function SourcesPage({
       )
       .eq("workspace_id", workspace.id)
       .is("archived_at", null)
-      .order("created_at", { ascending: false }),
+      .order("created_at", {
+        ascending: false,
+      }),
 
     supabase
       .from("schedules")
@@ -81,9 +91,13 @@ export default async function SourcesPage({
 
     supabase
       .from("research_jobs")
-      .select("id,source_id,search_query,status,created_at,result_class,result_reason,records_added,records_found,error_message,attempts,max_attempts")
+      .select(
+        "id,source_id,search_query,status,created_at,result_class,result_reason,records_added,records_found,error_message,attempts,max_attempts"
+      )
       .eq("workspace_id", workspace.id)
-      .order("created_at", { ascending: false })
+      .order("created_at", {
+        ascending: false,
+      })
       .limit(20),
   ]);
 
@@ -120,15 +134,14 @@ export default async function SourcesPage({
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           Unable to load research sources.
-          Please verify the database configuration
-          and refresh the page.
+          Please refresh the page and try again.
         </div>
       ) : (
         <SourceManager
           workspaceId={workspace.id}
           sources={sourceRows ?? []}
           schedules={scheduleRows ?? []}
-          jobs={jobRows ?? []}
+          jobs={(jobRows ?? []).map(toPublicJob)}
           canEdit={canEdit}
         />
       )}
