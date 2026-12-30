@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { LeadList } from "@/components/lead-list";
 import { ResearchSearch } from "@/components/research-search";
 import { isLeadStatus, type LeadRecord } from "@/lib/lead-domain";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,8 @@ const fmt = new Intl.NumberFormat("en");
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 const HIGH_RELEVANCE_SCORE = 80;
 const leadFields = "id,workspace_id,source_id,external_id,title,company,description,url,status,category_id,ai_relevance_score,ai_classification,ai_explanation,ai_summary,record_type,outreach_draft,research_metadata,discovered_at";
+const noteFields = "id,opportunity_id,author_id,body,created_at,updated_at";
+type LeadNote = { id: string; opportunity_id: string; author_id: string; body: string; created_at: string; updated_at: string | null };
 type DashboardFocus = "high-relevance" | "drafts-to-review";
 
 export default async function DashboardPage({
@@ -22,20 +24,53 @@ export default async function DashboardPage({
   searchParams: Promise<{ workspace?: string; q?: string; status?: string; category?: string; focus?: string; page?: string; pageSize?: string }>;
 }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
 
-  const [{ data: workspacesData }, { data: membershipsData }] = await Promise.all([
-    supabase.from("workspaces").select("id,slug,name").order("name"),
-    supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
-  ]);
-  const workspaces = (workspacesData ?? []) as Workspace[];
   const { workspace: workspaceParam, q: searchParam, status: statusParam, category: categoryParam, focus: focusParam, page: pageParam, pageSize: pageSizeParam } = await searchParams;
   const focus: DashboardFocus | null = focusParam === "high-relevance" || focusParam === "drafts-to-review" ? focusParam : null;
-  const workspace = workspaces.find((item) => item.id === workspaceParam) ?? workspaces[0];
-  const role = membershipsData?.find((membership) => membership.workspace_id === workspace?.id)?.role ?? "viewer";
   const pageSize = PAGE_SIZES.find((size) => size === Number(pageSizeParam)) ?? 10;
   const requestedPage = Number.isSafeInteger(Number(pageParam)) && Number(pageParam) > 0 ? Number(pageParam) : 1;
+  const search = searchParam?.trim().slice(0, 120);
+
+  const buildQuery = (workspaceId: string) => {
+    let query = supabase.from("opportunities")
+      .select(`${leadFields},lead_notes(${noteFields})`, { count: "exact" })
+      .eq("workspace_id", workspaceId)
+      .order("discovered_at", { ascending: false })
+      .order("id", { ascending: true })
+      .order("created_at", { referencedTable: "lead_notes", ascending: false });
+    if (statusParam && isLeadStatus(statusParam)) query = query.eq("status", statusParam);
+    if (categoryParam) query = query.eq("category_id", categoryParam);
+    if (focus === "high-relevance") query = query.gte("ai_relevance_score", HIGH_RELEVANCE_SCORE);
+    if (focus === "drafts-to-review") query = query.not("outreach_draft", "is", null).neq("outreach_draft", "");
+    if (search) {
+      const escapedSearch = search.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+      query = query.or(["title", "company", "description"].map((field) => `${field}.ilike."%${escapedSearch}%"`).join(","));
+    }
+    return query;
+  };
+  const loadLeadPage = (workspaceId: string, pageNumber: number) =>
+    buildQuery(workspaceId).range((pageNumber - 1) * pageSize, pageNumber * pageSize - 1);
+  // Every workspace-scoped query only needs the workspace id, so they run as one parallel batch.
+  const loadWorkspaceData = (workspaceId: string) => Promise.all([
+    loadLeadPage(workspaceId, requestedPage),
+    supabase.from("categories").select("id,name").eq("workspace_id", workspaceId).eq("active", true).order("name"),
+    supabase.from("activity_logs").select("id,event_type,created_at,details").eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(5),
+    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).gte("ai_relevance_score", HIGH_RELEVANCE_SCORE),
+    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).not("outreach_draft", "is", null).neq("outreach_draft", ""),
+  ]);
+
+  // When the URL names a workspace, load its data alongside the workspace list (RLS still
+  // scopes every query). The result is only used if that workspace turns out to be accessible.
+  const [{ data: workspacesData }, { data: membershipsData }, requestedWorkspaceData] = await Promise.all([
+    supabase.from("workspaces").select("id,slug,name").order("name"),
+    supabase.from("workspace_members").select("workspace_id,role").eq("user_id", user.id),
+    workspaceParam ? loadWorkspaceData(workspaceParam) : null,
+  ]);
+  const workspaces = (workspacesData ?? []) as Workspace[];
+  const workspace = workspaces.find((item) => item.id === workspaceParam) ?? workspaces[0];
+  const role = membershipsData?.find((membership) => membership.workspace_id === workspace?.id)?.role ?? "viewer";
 
   if (!workspace) {
     return <AppShell userEmail={user.email ?? "Signed in"} workspaces={[]}>
@@ -48,47 +83,25 @@ export default async function DashboardPage({
     </AppShell>;
   }
 
-  const search = searchParam?.trim().slice(0, 120);
-  const buildQuery = () => {
-    let query = supabase.from("opportunities")
-      .select(leadFields, { count: "exact" })
-      .eq("workspace_id", workspace.id)
-      .order("discovered_at", { ascending: false })
-      .order("id", { ascending: true });
-    if (statusParam && isLeadStatus(statusParam)) query = query.eq("status", statusParam);
-    if (categoryParam) query = query.eq("category_id", categoryParam);
-    if (focus === "high-relevance") query = query.gte("ai_relevance_score", HIGH_RELEVANCE_SCORE);
-    if (focus === "drafts-to-review") query = query.not("outreach_draft", "is", null).neq("outreach_draft", "");
-    if (search) {
-      const escapedSearch = search.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-      query = query.or(["title", "company", "description"].map((field) => `${field}.ilike."%${escapedSearch}%"`).join(","));
-    }
-    return query;
-  };
+  const [firstLeadResult, categoriesResult, activityResult, highRelevanceResult, draftReviewResult] =
+    requestedWorkspaceData && workspace.id === workspaceParam ? requestedWorkspaceData : await loadWorkspaceData(workspace.id);
+  let leadResult = firstLeadResult;
   let page = requestedPage;
-  let leadResult = await buildQuery().range((page - 1) * pageSize, page * pageSize - 1);
   const total = leadResult.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   if (page > pageCount) {
     page = pageCount;
-    leadResult = await buildQuery().range((page - 1) * pageSize, page * pageSize - 1);
+    leadResult = await loadLeadPage(workspace.id, page);
   }
-  const leads = (leadResult.data ?? []) as LeadRecord[];
-  const [categoriesResult, activityResult, highRelevanceResult, draftReviewResult] = await Promise.all([
-    supabase.from("categories").select("id,name").eq("workspace_id", workspace.id).eq("active", true).order("name"),
-    supabase.from("activity_logs").select("id,event_type,created_at,details").eq("workspace_id", workspace.id).order("created_at", { ascending: false }).limit(5),
-    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).gte("ai_relevance_score", HIGH_RELEVANCE_SCORE),
-    supabase.from("opportunities").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).not("outreach_draft", "is", null).neq("outreach_draft", ""),
-  ]);
+  const leadRows = (leadResult.data ?? []) as unknown as (LeadRecord & { lead_notes: LeadNote[] | null })[];
+  const leads: LeadRecord[] = leadRows.map(({ lead_notes: _notes, ...lead }) => lead);
+  const notes = leadRows
+    .flatMap((lead) => lead.lead_notes ?? [])
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const categoriesData = categoriesResult.data;
   const activityData = activityResult.data;
   const highFit = highRelevanceResult.count ?? 0;
   const hasDraft = draftReviewResult.count ?? 0;
-  const leadIds = leads.map((lead) => lead.id);
-  const { data: notesData } = leadIds.length
-    ? await supabase.from("lead_notes").select("id,opportunity_id,author_id,body,created_at,updated_at").in("opportunity_id", leadIds).order("created_at", { ascending: false })
-    : { data: [] };
-  const notes = notesData ?? [];
   const filterHref = (nextFocus: DashboardFocus | null, resetFilters = false) => {
     const params = new URLSearchParams({ workspace: workspace.id, page: "1", pageSize: String(pageSize) });
     if (!resetFilters) {

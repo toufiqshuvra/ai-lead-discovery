@@ -25,3 +25,18 @@ export async function createClient() {
     },
   });
 }
+
+export type SessionUser = { id: string; email?: string };
+
+/**
+ * Resolves the signed-in user for Server Components by verifying the session JWT
+ * locally against the project's cached signing keys (no Auth server round trip
+ * when asymmetric JWT keys are enabled). Database access is still enforced by RLS.
+ * Use `supabase.auth.getUser()` in mutation routes that need a server-side check.
+ */
+export async function getSessionUser(supabase: Awaited<ReturnType<typeof createClient>>): Promise<SessionUser | null> {
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
+  return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : undefined };
+}

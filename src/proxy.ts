@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
       }) satisfies SetAllCookies,
     },
   });
-  await supabase.auth.getUser();
+  // getClaims() refreshes an expired session (writing cookies via setAll) and verifies
+  // the JWT locally with cached signing keys, avoiding an Auth API call on every request.
+  await supabase.auth.getClaims();
   return response;
 }
 

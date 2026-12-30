@@ -12,7 +12,7 @@ npm run lint
 npm run build
 ```
 
-Vitest covers CSV escaping/formula neutralization, workspace and role input validation, source argument/provider validation, installed API Anything schema discovery and argument validation, normalized researcher/institution/funding/publication metadata, mocked NIH RePORTER/Europe PMC/ClinicalTrials.gov/Crossref/Grants.gov responses, OpenAI pacing/retry/query planning/classification, IPv4-first worker DNS behavior, worker normalization, duplicate records, partial progress, disabled/archived workspaces, AI failure, and explicit `blocked`/`rate`/`pending` handling. Provider and OpenAI unit tests use mocked HTTP responses; live provider checks require configured credentials and are separate.
+Vitest covers CSV escaping/formula neutralization, workspace and role input validation, source argument/provider validation, installed API Anything schema discovery and argument validation, normalized researcher/institution/funding/publication metadata, mocked NIH RePORTER/Europe PMC/ClinicalTrials.gov/Crossref/Grants.gov responses, OpenAI pacing/retry/query planning/classification, IPv4-first worker DNS behavior, worker normalization, duplicate records, partial progress, disabled/archived workspaces, AI failure, and explicit `blocked`/`rate`/`pending` handling. Provider and OpenAI unit tests use mocked HTTP responses; live provider checks require configured cre   dentials and are separate.
 
 The current automated suite is primarily domain/provider/worker focused. Session-refresh, browser navigation, asset/theme rendering, and workspace-title behavior require targeted browser checks until equivalent automated coverage is added.
 
