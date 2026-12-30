@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ const label = (type: string) => type.replaceAll("_", " ").replace(/\b\w/g, (lett
 
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ workspace?: string }> }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
   if (!user) redirect("/login");
   const [{ data: workspacesData }, { data: memberships }] = await Promise.all([
     supabase.from("workspaces").select("id,slug,name").order("name"),
